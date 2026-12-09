@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Data access goes through `getSupabase()` in src/lib/supabase.ts, which wraps the Lovable Cloud client; why: one place for the client used by auth, hydration store and profile.
+- AuthGate in __root.tsx decides public vs protected from the matched route, not location; why: location changes before matches and rendered protected pages without HydrationProvider.
+- Avatars bucket is private; profile stores a long-lived signed URL; why: workspace blocks public buckets.

@@ -9,7 +9,13 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { Navigate, useRouterState } from "@tanstack/react-router";
 
+import { Toaster } from "@/components/ui/sonner";
+import { HydrationProvider } from "@/lib/hydration-store";
+import { AuthProvider, useAuth } from "@/lib/auth";
+import { supabaseConfigured } from "@/lib/supabase";
+import { AppShell } from "@/components/aqua/AppShell";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -81,11 +87,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
+      { title: "AquaMind – Smart Water Intake Tracker" },
+      { name: "description", content: "Track your water against your own daily goal with AquaMind. Drink Smart. Live Better." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { property: "og:title", content: "AquaMind – Smart Water Intake Tracker" },
+      { property: "og:description", content: "Track your water against your own daily goal with AquaMind." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
@@ -95,7 +101,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" },
     ],
   }),
   shellComponent: RootShell,
@@ -106,7 +115,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
@@ -118,13 +127,50 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/reset-password"];
+
+function AuthGate() {
+  const { user, loading } = useAuth();
+  const path = useRouterState({ select: (s) => s.matches[s.matches.length - 1]?.pathname ?? s.location.pathname });
+  const isPublic = PUBLIC_PATHS.includes(path);
+
+  if (!supabaseConfigured && !isPublic) {
+    return (
+      <div className="flex min-h-screen items-center justify-center px-4">
+        <div className="max-w-md text-center">
+          <h1 className="font-display text-xl font-semibold">Backend not connected</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Connect Lovable Cloud (Supabase) so AquaMind can save your data. See README.md.
+          </p>
+        </div>
+      </div>
+    );
+  }
+  if (isPublic) return <Outlet />;
+  if (loading) {
+    return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground" aria-busy="true">Loading…</div>;
+  }
+  if (!user) return <Navigate to="/login" />; // route guard: logged-out users never see app pages
+  return (
+    <HydrationProvider>
+      <AppShell>
+        <Outlet />
+      </AppShell>
+    </HydrationProvider>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <AuthProvider>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <AuthGate />
+        <Toaster position="top-center" richColors />
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
+
