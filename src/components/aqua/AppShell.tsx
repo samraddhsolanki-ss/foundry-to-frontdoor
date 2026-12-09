@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Bell, Bot, ChartColumn, LayoutDashboard, Moon, PlusCircle, Sun, User } from "lucide-react";
+import { Bell, Bot, ChartColumn, Trophy, LayoutDashboard, Moon, PlusCircle, Sun, User } from "lucide-react";
 import { useHydration } from "@/lib/hydration-store";
 import { Logo } from "./Logo";
 import { Particles } from "./Particles";
@@ -11,6 +11,7 @@ const nav = [
   { to: "/add", label: "Add Drink", icon: PlusCircle },
   { to: "/history", label: "History & Analytics", short: "History", icon: ChartColumn },
   { to: "/reminders", label: "Reminders", icon: Bell },
+  { to: "/friends", label: "Friend Challenge", short: "Friends", icon: Trophy },
   { to: "/assistant", label: "AI Assistant", short: "AI", icon: Bot },
   { to: "/profile", label: "Profile", icon: User },
 ] as const;

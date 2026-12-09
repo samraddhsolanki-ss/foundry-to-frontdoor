@@ -50,6 +50,40 @@ export type Database = {
           },
         ]
       }
+      friendships: {
+        Row: {
+          created_at: string
+          friend_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          friend_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          friend_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "friendships_friend_id_fkey"
+            columns: ["friend_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "friendships_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       goals: {
         Row: {
           created_at: string
@@ -88,6 +122,7 @@ export type Database = {
           avatar_url: string | null
           created_at: string
           email: string
+          friend_code: string | null
           full_name: string
           id: string
           updated_at: string
@@ -97,6 +132,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string
           email?: string
+          friend_code?: string | null
           full_name?: string
           id: string
           updated_at?: string
@@ -105,6 +141,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string
           email?: string
+          friend_code?: string | null
           full_name?: string
           id?: string
           updated_at?: string
@@ -194,7 +231,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      add_friend: { Args: { _code: string }; Returns: string }
+      friend_leaderboard: {
+        Args: { _week_start: string }
+        Returns: {
+          goal_days: number
+          is_me: boolean
+          name: string
+          user_id: string
+          week_total: number
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

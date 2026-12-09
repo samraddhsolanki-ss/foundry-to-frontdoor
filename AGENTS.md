@@ -33,3 +33,4 @@ use the editor.
 - AuthGate in __root.tsx decides public vs protected from the matched route, not location; why: location changes before matches and rendered protected pages without HydrationProvider.
 - Avatars bucket is private; profile stores a long-lived signed URL; why: workspace blocks public buckets.
 - Rhythm coach calculations live in src/lib/rhythm.ts and derive from existing drink logs in local time; why: keep pattern rules testable without duplicating persisted data.
+- Friend leaderboard reads go through security-definer RPCs exposing only weekly aggregates; why: friends must never read each other's raw drink logs.
