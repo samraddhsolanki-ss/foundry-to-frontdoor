@@ -9,6 +9,7 @@ import { GlassCard, Page, StatCard, brandBtn } from "@/components/aqua/ui";
 import { HydrationProgress } from "@/components/aqua/HydrationProgress";
 import { DrinkList } from "@/components/aqua/DrinkList";
 import { Motivation } from "@/components/aqua/Motivation";
+import { RhythmCoach } from "@/components/aqua/RhythmCoach";
 import { useHydration } from "@/lib/hydration-store";
 import { bestDay, currentStreak, validateAmount } from "@/lib/hydration";
 
@@ -16,9 +17,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Dashboard · AquaMind" },
-      { name: "description", content: "Today's hydration progress, quick add and drink log." },
+      { name: "description", content: "Today's hydration progress, personal rhythm coach, quick add and drink log." },
       { property: "og:title", content: "Dashboard · AquaMind" },
-      { property: "og:description", content: "Today's hydration progress, quick add and drink log." },
+      { property: "og:description", content: "Today's hydration progress, personal rhythm coach, quick add and drink log." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -92,6 +93,8 @@ function Dashboard() {
           </GlassCard>
         </div>
       </div>
+
+      <RhythmCoach />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard icon={<Flame className="h-5 w-5" />} label="Current streak" value={`${currentStreak(h.drinks, h.goal)} days`} hint="Days meeting your goal" />

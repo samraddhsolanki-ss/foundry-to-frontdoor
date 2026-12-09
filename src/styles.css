@@ -209,3 +209,7 @@
 @utility drop-glow {
   filter: drop-shadow(0 0 14px var(--glow));
 }
+
+.rhythm-coach {
+  background-image: radial-gradient(ellipse at top right, color-mix(in oklab, var(--cyan) 10%, transparent), transparent 65%);
+}

@@ -32,3 +32,4 @@ use the editor.
 - Data access goes through `getSupabase()` in src/lib/supabase.ts, which wraps the Lovable Cloud client; why: one place for the client used by auth, hydration store and profile.
 - AuthGate in __root.tsx decides public vs protected from the matched route, not location; why: location changes before matches and rendered protected pages without HydrationProvider.
 - Avatars bucket is private; profile stores a long-lived signed URL; why: workspace blocks public buckets.
+- Rhythm coach calculations live in src/lib/rhythm.ts and derive from existing drink logs in local time; why: keep pattern rules testable without duplicating persisted data.
