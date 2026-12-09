@@ -18,8 +18,9 @@ export function RhythmCoach() {
   const [now, setNow] = useState(() => new Date());
   const [selected, setSelected] = useState<number | null>(null);
   useEffect(() => { const id = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(id); }, []);
-  const rhythm = hydrationRhythm(drinks, goal, now);
-  const current = Math.floor(now.getHours() / 6);
+  const clock = new Date(Math.max(now.getTime(), Date.now()));
+  const rhythm = hydrationRhythm(drinks, goal, clock);
+  const current = Math.floor(clock.getHours() / 6);
   const period = rhythm.periods[selected ?? current];
   const suggestion = suggestions[rhythm.state];
   const max = Math.max(1, ...rhythm.periods.map((p) => p.total));
