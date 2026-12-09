@@ -10,6 +10,7 @@ import { HydrationProgress } from "@/components/aqua/HydrationProgress";
 import { DrinkList } from "@/components/aqua/DrinkList";
 import { Motivation } from "@/components/aqua/Motivation";
 import { RhythmCoach } from "@/components/aqua/RhythmCoach";
+import { AquaGarden } from "@/components/aqua/AquaGarden";
 import { useHydration } from "@/lib/hydration-store";
 import { bestDay, currentStreak, validateAmount } from "@/lib/hydration";
 
@@ -93,6 +94,8 @@ function Dashboard() {
           </GlassCard>
         </div>
       </div>
+
+      <AquaGarden />
 
       <RhythmCoach />
 
