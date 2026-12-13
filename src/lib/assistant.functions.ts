@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { streamChatCompletion, GatewayError } from "@lovable.dev/ai-gateway";
+import { languageCodes, languageInstruction } from "./assistant-languages";
 import { currentStreak, lastNDays, dayKey, type Drink } from "./hydration";
 
 type Reply = { ok: true; text: string } | { ok: false; userMessage?: string };
@@ -11,7 +13,7 @@ Rules:
 - You are not a medical professional. Never diagnose, never give medical advice, never tell the user how much water they personally need, and never suggest changing their goal for health reasons. For health questions, say you can't help with that and suggest speaking to a doctor.
 - Talk about tracking, consistency, streaks and simple habit ideas. Keep replies under 120 words, warm and plain.`;
 
-const DEFAULT_MODEL = "google/gemini-2.5-flash"; // check the current model names in the Lovable AI docs
+const DEFAULT_MODEL = "google/gemini-3.8-flash"; // Gateway replacement for the retired original model.
 
 /**
  * Runs on the server only. Secrets (LOVABLE_API_KEY) are read from the server environment and never
@@ -19,12 +21,11 @@ const DEFAULT_MODEL = "google/gemini-2.5-flash"; // check the current model name
  * to that user. The service-role key is never used.
  */
 export const askAssistant = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ question: z.string().trim().min(1).max(500), accessToken: z.string().min(20).max(4000) }))
+  .inputValidator(z.object({ question: z.string().trim().min(1).max(500), accessToken: z.string().min(20).max(4000), language: z.enum(languageCodes).default("en-IN") }))
   .handler(async ({ data }): Promise<Reply> => {
     const url = process.env["SUPABASE_URL"];
     const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
-    const aiKey = process.env["LOVABLE_API_KEY"];
-    if (!url || !key || !aiKey) return { ok: false }; // not configured: client shows the labelled demo
+    if (!url || !key) return { ok: false }; // not configured: client shows the labelled demo
 
     const db = createClient(url, key, {
       global: { headers: { Authorization: `Bearer ${data.accessToken}` } },
@@ -54,25 +55,25 @@ export const askAssistant = createServerFn({ method: "POST" })
     };
 
     try {
-      const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${aiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: process.env["AI_MODEL"] ?? DEFAULT_MODEL,
-          messages: [
-            { role: "system", content: SYSTEM },
-            { role: "system", content: `User data (JSON): ${JSON.stringify(context)}` },
-            { role: "user", content: data.question },
-          ],
-        }),
+      const stream = await streamChatCompletion({
+        model: DEFAULT_MODEL,
+        messages: [
+          { role: "system", content: SYSTEM },
+          { role: "system", content: languageInstruction(data.language) },
+          { role: "system", content: `User data (JSON): ${JSON.stringify(context)}` },
+          { role: "user", content: data.question },
+        ],
       });
-      if (res.status === 429) return { ok: false, userMessage: "The assistant is busy right now. Please try again in a minute." };
-      if (res.status === 402) return { ok: false, userMessage: "The AI assistant has run out of credits. Please try again later." };
-      if (!res.ok) return { ok: false };
-      const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-      const text = json.choices?.[0]?.message?.content?.trim();
-      return text ? { ok: true, text } : { ok: false };
-    } catch {
+      let text = "";
+      for await (const event of stream) {
+        if ("choices" in event) text += event.choices[0]?.delta.content ?? "";
+      }
+      return text.trim() ? { ok: true, text: text.trim() } : { ok: false };
+    } catch (error) {
+      if (error instanceof GatewayError && error.httpStatus === 429)
+        return { ok: false, userMessage: "The assistant is busy right now. Please try again in a minute." };
+      if (error instanceof GatewayError && error.httpStatus === 402)
+        return { ok: false, userMessage: "The AI assistant has run out of credits. Please try again later." };
       return { ok: false }; // never leak internals
     }
   });

@@ -34,3 +34,5 @@ use the editor.
 - Avatars bucket is private; profile stores a long-lived signed URL; why: workspace blocks public buckets.
 - Rhythm coach calculations live in src/lib/rhythm.ts and derive from existing drink logs in local time; why: keep pattern rules testable without duplicating persisted data.
 - Friend leaderboard reads go through security-definer RPCs exposing only weekly aggregates; why: friends must never read each other's raw drink logs.
+- Chatbot languages and matching speech voices live in assistant-languages.ts; browser speech lifecycle lives in use-assistant-voice.ts, with microphone and playback only on user actions; why: keep language validation shared and release media when leaving chat.
+- Assistant model calls use the Gateway SDK inside the authenticated server handler and consume streams to completion; why: keep credentials server-only and language instructions consistent with the caller's private hydration context.

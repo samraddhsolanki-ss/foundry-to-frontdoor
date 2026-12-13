@@ -1,3 +1,4 @@
+import { getAssistantLanguage, type AssistantLanguage } from "./assistant-languages";
 import { currentStreak, lastNDays, type Drink } from "./hydration";
 import { askAssistant } from "./assistant.functions";
 import { getSupabase, supabaseConfigured } from "./supabase";
@@ -27,26 +28,28 @@ async function demoReply(question: string, ctx: { drinks: Drink[]; goal: number;
   return "I can summarize your intake, show your weekly report, check your goal consistency, or share habit tips. Try one of the suggestions below!";
 }
 
-export type AssistantResult = { text: string; mode: "ai" | "demo" };
+export type AssistantResult = { text: string; mode: "ai" | "demo" | "error" };
 
 /** Real server-side AI first; falls back to the labelled demo responder. Never claims AI when it isn't. */
 export async function getAssistantResult(
   question: string,
   ctx: { drinks: Drink[]; goal: number; todayTotal: number },
+  language: AssistantLanguage = "en-IN",
 ): Promise<AssistantResult> {
   try {
     if (supabaseConfigured) {
       const { data } = await getSupabase().auth.getSession();
       const token = data.session?.access_token;
       if (token) {
-        const r = await askAssistant({ data: { question: question.slice(0, 500), accessToken: token } });
+        const r = await askAssistant({ data: { question: question.slice(0, 500), accessToken: token, language } });
         if (r.ok) return { text: r.text, mode: "ai" };
-        if (r.userMessage) return { text: r.userMessage, mode: "ai" }; // e.g. rate limited: honest message, not demo
+        if (r.userMessage) return { text: language === "en-IN" ? r.userMessage : getAssistantLanguage(language).unavailable, mode: "error" }; // e.g. rate limited: honest message, not demo
       }
     }
   } catch {
     /* fall through to demo */
   }
+  if (language !== "en-IN") return { text: getAssistantLanguage(language).unavailable, mode: "error" };
   return { text: await demoReply(question, ctx), mode: "demo" };
 }
 
